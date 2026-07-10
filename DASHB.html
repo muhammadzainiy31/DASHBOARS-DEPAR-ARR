@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>LSBL Dashboard Google Sheets</title>
+<style>
+body{margin:0;font-family:Arial;background:#06213f;color:#fff}
+header{display:flex;justify-content:space-between;padding:15px;background:#0b3d6e;position:sticky;top:0}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:10px}
+.card,.panel{background:#0e4c86;border-radius:10px;padding:10px}
+.main{padding:10px}
+input{padding:8px;width:300px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:8px;border-bottom:1px solid #2b6aa2;text-align:center}
+th{background:#135b9f}
+.ready{color:#00ff88}.process{color:#ffd54f}.delay{color:#ff5252}.departed{color:#64b5f6}.arrived{color:#fff}
+</style>
+</head>
+<body>
+<header>
+<div><h2>⚓ LSBL Vessel Dashboard</h2><div>Google Sheets Monitoring</div></div>
+<div><div id="jam"></div><div id="tgl"></div></div>
+</header>
+<div class="cards">
+<div class="card">TOTAL<div id="tot">0</div></div>
+<div class="card">READY<div id="ready">0</div></div>
+<div class="card">PROCESS<div id="process">0</div></div>
+<div class="card">DELAY<div id="delay">0</div></div>
+<div class="card">DEPARTED<div id="departed">0</div></div>
+<div class="card">ARRIVED<div id="arrived">0</div></div>
+</div>
+<div class="main panel">
+<input id="search" placeholder="Cari vessel..." onkeyup="renderTable()">
+<table>
+<thead><tr><th>No</th><th>Vessel</th><th>Loading</th><th>Destination</th><th>ETD</th><th>ETA</th><th>PIC</th><th>Status</th><th>Information</th></tr></thead>
+<tbody id="isi"></tbody>
+</table>
+</div>
+<script>
+const WEBAPP_URL="https://script.google.com/macros/s/AKfycby3jSCh1PVC8rr3w0uuBqmCulNXTCj2jN-RsKEpfEDbUhYjJMylEs0fc6J9H4F-BC_s/exec";
+let data=[];
+function clock(){const d=new Date();jam.innerHTML=d.toLocaleTimeString("id-ID");tgl.innerHTML=d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
+setInterval(clock,1000);clock();
+async function loadData(){
+ if(WEBAPP_URL.startsWith("PASTE_")){data=[];renderTable();return;}
+ try{const r=await fetch(WEBAPP_URL);data=await r.json();renderTable();}
+ catch(e){console.log(e);}
+}
+function renderTable(){
+ let k=document.getElementById("search").value.toLowerCase(),h="",s={READY:0,PROCESS:0,DELAY:0,DEPARTED:0,ARRIVED:0};
+ data.forEach((d,i)=>{
+ if((d.vessel||"").toLowerCase().indexOf(k)<0)return;
+ if(s[d.status]!=undefined)s[d.status]++;
+ let c=(d.status||"").toLowerCase();
+ h+=`<tr><td>${i+1}</td><td>${d.vessel||""}</td><td>${d.loading||""}</td><td>${d.destination||""}</td><td>${d.etd||""}</td><td>${d.arrival||""}</td><td>${d.pic||""}</td><td class="${c}">${d.status||""}</td><td>${d.information||""}</td></tr>`;
+ });
+ isi.innerHTML=h;
+ tot.innerHTML=data.length;
+ ready.innerHTML=s.READY;process.innerHTML=s.PROCESS;delay.innerHTML=s.DELAY;departed.innerHTML=s.DEPARTED;arrived.innerHTML=s.ARRIVED;
+}
+loadData();setInterval(loadData,30000);
+</script>
+</body></html>
